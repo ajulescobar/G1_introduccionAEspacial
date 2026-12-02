@@ -171,8 +171,8 @@
 
   let DEP = [], MUN = [], DEPBY = {}, MUNBY = {};
   let map, mini, viewRect, graticule, layers = {}, S = {};
-  let beat = 0, mode = "caso", dockPhase = "leer", labSlot = "a";
-  let answered = {}, seenConcept = {};
+  let beat = 0, mode = "caso", dockPhase = "leer", labSlot = "a", labBeat = 0;
+  let answered = {}, seenConcept = {}, sessionDone = false;
 
   const ringArea = (q) => { let s = 0; for (let i = 0; i < q.length - 1; i++) s += q[i][0] * q[i + 1][1] - q[i + 1][0] * q[i][1]; return s / 2; };
   const polysOf = (g) => g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
@@ -780,12 +780,18 @@
   function renderDock() {
     const dock = $("#dock-scroll"), nav = $("#dock-nav");
     if (mode === "glosario") {
-      dock.innerHTML = `<p class="step">Después del caso</p><h1>Las palabras que el mapa ya usó</h1>
-        <p>Vuelve a abrir un concepto si quieres releerlo con calma: qué es, cómo se usa y cómo se vio en Buenaventura.</p>
-        <div class="concept-list">${Object.entries(CONCEPTS).map(([id, c]) =>
-          `<button data-c="${id}"><b>${esc(c.t)}</b><span>${esc(c.d)}</span></button>`).join("")}</div>`;
-      nav.innerHTML = `<button class="btn" id="back">Volver al caso</button>`;
-      $("#back").onclick = () => setMode("caso");
+      dock.innerHTML = sessionDone
+        ? `<p class="step">Cierre</p><h1>La sesión termina aquí</h1>
+          <p>Ya recorriste el caso y le preguntaste al mapa. Si quieres, reabre una palabra. No hay un paso más: el mapa sigue abierto para mirar.</p>`
+        : `<p class="step">Conceptos</p><h1>Las palabras que el mapa ya usó</h1>
+          <p>Abre un concepto para releerlo: qué es, cómo se usa y cómo se vio en Buenaventura.</p>`;
+      dock.innerHTML += `<div class="concept-list">${Object.entries(CONCEPTS).map(([id, c]) =>
+        `<button data-c="${id}"><b>${esc(c.t)}</b><span>${esc(c.d)}</span></button>`).join("")}</div>`;
+      nav.innerHTML = sessionDone
+        ? `<button class="btn" id="back-lab">Al taller</button><button class="btn pri" id="back">Al recorrido</button>`
+        : `<button class="btn" id="back">Al recorrido</button>`;
+      const back = $("#back"); if (back) back.onclick = () => setMode("caso");
+      const backLab = $("#back-lab"); if (backLab) backLab.onclick = () => setMode("taller");
       $$("[data-c]").forEach((b) => b.onclick = () => showConcept(b.dataset.c));
       return;
     }
@@ -835,7 +841,7 @@
     if (toAsk) toAsk.onclick = () => { dockPhase = "preguntar"; renderAll({ keepMap: true }); };
     const next = $("#next");
     if (next) next.onclick = () => {
-      if (beat === STEPS.length - 1) { setMode("taller"); return; }
+      if (beat === STEPS.length - 1) { labBeat = 0; setMode("taller"); return; }
       beat += 1; dockPhase = "leer"; renderAll();
     };
     $$("[data-sc]").forEach((b) => b.onclick = () => paintScale(b.dataset.sc));
@@ -861,23 +867,25 @@
   function munPoint(f) { return f.properties.code === BV ? PORT : f._c; }
 
   function renderTaller(dock, nav) {
+    const LAB_Q = [
+      { id: "buffer", title: "Cercanía al puerto" },
+      { id: "inter", title: "Quién entra al anillo" },
+      { id: "dist", title: "Distancia entre municipios" }
+    ];
+    labBeat = Math.max(0, Math.min(labBeat, LAB_Q.length - 1));
     const muns = S.valleMuns.slice().sort((a, b) => a.properties.name.localeCompare(b.properties.name, "es"));
     const opts = muns.map((f) => `<option value="${esc(f.properties.code)}">${esc(f.properties.name)}</option>`).join("");
     dock.innerHTML = `
-      <p class="step">Taller</p>
-      <h1>Tres preguntas al mapa</h1>
-      <p>Verde = estero. Ámbar = consejo. Azul = orilla. Punto = muelle. Recortes pedagógicos.</p>
+      <p class="step" id="lab-step"></p>
+      <h1 id="lab-title"></h1>
+      <p>Verde = estero. Ámbar = consejo. Azul = orilla. Punto = muelle. Son apoyos de clase, no títulos oficiales.</p>
       <div class="lab-q">
-        <button type="button" data-op="buffer" class="on"><b>1</b> Cercanía al puerto</button>
-        <button type="button" data-op="inter"><b>2</b> Quién entra al anillo</button>
-        <button type="button" data-op="dist"><b>3</b> Distancia entre municipios</button>
+        ${LAB_Q.map((q, i) => `<button type="button" data-i="${i}"><b>${i + 1} de 3</b> ${q.title}</button>`).join("")}
       </div>
       <div class="gcard" id="lab-box"></div>`;
-    nav.innerHTML = `<button class="btn" id="back">Volver al caso</button>`;
-    $("#back").onclick = () => setMode("caso");
-    let op = "buffer";
 
     const fillBox = () => {
+      const op = LAB_Q[labBeat].id;
       if (op === "dist") {
         $("#lab-box").innerHTML = `
           <p class="do-click">Clic en dos municipios del Valle, o elígelos en las listas.</p>
@@ -909,12 +917,35 @@
       labRun(op, 10);
     };
 
-    $$("[data-op]").forEach((b) => b.onclick = () => {
-      op = b.dataset.op;
-      $$("[data-op]").forEach((x) => x.classList.toggle("on", x === b));
+    const paintNav = () => {
+      const last = labBeat >= LAB_Q.length - 1;
+      nav.innerHTML = `<button class="btn" id="lab-prev">${labBeat === 0 ? "Al recorrido" : "Atrás"}</button>
+        <button class="btn pri" id="lab-next">${last ? "Cerrar la sesión" : "Siguiente"}</button>`;
+      $("#lab-prev").onclick = () => {
+        if (labBeat === 0) { setMode("caso"); return; }
+        labBeat -= 1;
+        syncLab();
+      };
+      $("#lab-next").onclick = () => {
+        if (labBeat >= LAB_Q.length - 1) { sessionDone = true; setMode("glosario"); return; }
+        labBeat += 1;
+        syncLab();
+      };
+    };
+    const syncLab = () => {
+      const q = LAB_Q[labBeat];
+      const step = $("#lab-step"), title = $("#lab-title");
+      if (step) step.textContent = `Taller · ${labBeat + 1} de 3`;
+      if (title) title.textContent = q.title;
+      $$(".lab-q button").forEach((b) => b.classList.toggle("on", +b.dataset.i === labBeat));
       fillBox();
+      paintNav();
+    };
+    $$(".lab-q button").forEach((b) => b.onclick = () => {
+      labBeat = +b.dataset.i;
+      syncLab();
     });
-    fillBox();
+    syncLab();
   }
 
   function labLegend(extra) {
@@ -1070,7 +1101,6 @@
     renderDock();
     if (opts.keepMap) return;
     if (mode === "caso") showMap();
-    if (mode === "taller") labBase();
     if (mode === "glosario") {
       paintColombia(true);
       addGeo("bv", S.bv, { color: "#f0d9a8", weight: 2, fillColor: "#c45c2a", fillOpacity: 0.6 });
