@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Introducción al análisis espacial del territorio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="cover" id="portada">
+  <div class="cover-bg" aria-hidden="true">
+    <svg viewBox="0 0 1400 900" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#c45c2a" stop-opacity=".9"/>
+          <stop offset="1" stop-color="#f0d9a8" stop-opacity=".2"/>
+        </linearGradient>
+      </defs>
+      <g class="meridians">
+        <path d="M80,0 V900"/><path d="M220,0 V900"/><path d="M360,0 V900"/>
+        <path d="M500,0 V900"/><path d="M640,0 V900"/><path d="M780,0 V900"/>
+        <path d="M920,0 V900"/><path d="M1060,0 V900"/><path d="M1200,0 V900"/><path d="M1340,0 V900"/>
+      </g>
+      <g class="parallels">
+        <path d="M0,90 H1400"/><path d="M0,210 H1400"/><path d="M0,330 H1400"/>
+        <path d="M0,450 H1400"/><path d="M0,570 H1400"/><path d="M0,690 H1400"/><path d="M0,810 H1400"/>
+      </g>
+      <g class="traces">
+        <path class="t1" d="M-40,720 C180,640 260,520 420,480 C620,430 740,560 980,420 C1140,330 1280,240 1480,180"/>
+        <path class="t2" d="M-20,200 C200,280 340,360 520,340 C760,310 880,180 1100,260 C1240,310 1360,400 1500,380"/>
+        <path class="t3" d="M100,980 C280,760 460,700 620,620 C820,520 900,300 1080,220 C1200,160 1320,80 1460,40"/>
+        <path class="t4" d="M40,40 C180,160 300,280 380,460 C460,640 700,720 860,640 C1040,550 1180,700 1420,760"/>
+      </g>
+      <g class="nodes">
+        <circle cx="420" cy="480" r="4"/><circle cx="980" cy="420" r="3"/>
+        <circle cx="620" cy="620" r="5"/><circle cx="1080" cy="220" r="3"/>
+        <circle cx="860" cy="640" r="4"/><circle cx="520" cy="340" r="3"/>
+      </g>
+    </svg>
+  </div>
+  <div class="cover-inner portada-grid">
+    <div class="portada-main">
+      <p class="cover-k">Electiva de profundización II</p>
+      <p class="cover-k2">Especialización en Paz y Desarrollo Territorial</p>
+      <h1>Introducción al análisis espacial del territorio</h1>
+      <p class="cover-lead">El análisis espacial estudia cómo las sociedades producen, organizan y transforman el espacio. En Colombia esta perspectiva resulta indispensable para leer el conflicto, la desigualdad regional y las tensiones entre modelos de desarrollo.</p>
+      <button class="btn pri" id="btn-entrar">Abrir la sesión</button>
+    </div>
+    <dl class="cover-meta">
+      <div><dt>Docente</dt><dd>Andrés Julián Escobar Cardona</dd></div>
+      <div><dt>Institución</dt><dd>Corporación Unificada Nacional de Educación Superior (CUN)</dd></div>
+      <div><dt>Correo</dt><dd><a href="mailto:andres_escobar@cun.edu.co">andres_escobar@cun.edu.co</a></dd></div>
+      <div><dt>Fecha de esta sesión</dt><dd id="cover-date"></dd></div>
+    </dl>
+  </div>
+</div>
+
+<div class="cover relato" id="relato" hidden>
+  <div class="cover-bg" aria-hidden="true">
+    <svg viewBox="0 0 1400 900" preserveAspectRatio="xMidYMid slice">
+      <g class="meridians">
+        <path d="M80,0 V900"/><path d="M220,0 V900"/><path d="M360,0 V900"/>
+        <path d="M500,0 V900"/><path d="M640,0 V900"/><path d="M780,0 V900"/>
+        <path d="M920,0 V900"/><path d="M1060,0 V900"/><path d="M1200,0 V900"/>
+      </g>
+      <g class="traces">
+        <path class="t1" d="M-40,720 C180,640 260,520 420,480 C620,430 740,560 980,420 C1140,330 1280,240 1480,180"/>
+        <path class="t3" d="M100,980 C280,760 460,700 620,620 C820,520 900,300 1080,220 C1200,160 1320,80 1460,40"/>
+      </g>
+      <g class="nodes">
+        <circle class="pulse-n" cx="420" cy="480" r="6"/>
+        <circle cx="980" cy="420" r="3"/>
+      </g>
+    </svg>
+  </div>
+  <div class="cover-inner narr">
+    <div class="narr-head">
+      <p class="cover-k">Caso de estudio</p>
+      <p class="cover-k2">Un municipio para leer los conceptos de la sesión</p>
+      <h1>Cuando Buenaventura detuvo el puerto</h1>
+      <button class="btn pri" id="btn-recorrer">Entrar al mapa</button>
+    </div>
+    <div class="narr-body">
+      <article>
+        <h3>Qué ocurrió</h3>
+        <p>En mayo de 2017, organizaciones sociales convocaron un paro cívico de veintidós días. Pidieron agua potable continua, un hospital de tercer nivel y condiciones urbanas dignas.</p>
+      </article>
+      <article>
+        <h3>El puerto y la ciudad</h3>
+        <p>Buenaventura es el principal puerto del Pacífico colombiano. Por su muelle circula una parte sustancial del comercio exterior. En las comunas sobre el estero, agua, salud y seguridad han sido precarias durante décadas.</p>
+      </article>
+      <article>
+        <h3>El municipio</h3>
+        <p>Es el más extenso del Valle del Cauca: recinto portuario, cabecera urbana y hinterland de manglar, ríos y consejos comunitarios. Cali concentra la institucionalidad departamental. Bogotá concentra buena parte de las decisiones sobre el litoral.</p>
+      </article>
+      <article>
+        <h3>Por qué se lee aquí</h3>
+        <p>El paro interrumpió la operación portuaria y colocó esa brecha de ciudadanía en la agenda nacional. Con este episodio se recorren las escalas, el poder, las territorialidades y la desigualdad espacial del caso.</p>
+      </article>
+    </div>
+  </div>
+</div>
+
+<div class="app" id="app" hidden>
+  <header class="bar">
+    <div class="brand">
+      <strong>Análisis espacial</strong>
+      <span class="sep">·</span>
+      <span class="sub">Caso Buenaventura</span>
+    </div>
+    <nav class="modes" role="tablist" aria-label="Modos">
+      <button class="on" data-mode="caso" aria-pressed="true">Recorrido</button>
+      <button data-mode="taller" aria-pressed="false">Taller</button>
+      <button data-mode="glosario" aria-pressed="false">Conceptos</button>
+    </nav>
+    <ol class="dots" id="dots" aria-label="Progreso"></ol>
+  </header>
+
+  <div class="stage">
+    <aside class="dock">
+      <div class="dock-scroll" id="dock-scroll"></div>
+      <footer class="dock-nav" id="dock-nav"></footer>
+    </aside>
+    <section class="mapwrap">
+      <div id="map" role="application" aria-label="Mapa del caso Buenaventura"></div>
+      <div class="map-ui">
+        <div class="gv-compass" title="Norte geográfico">
+          <svg viewBox="0 0 52 64" aria-hidden="true">
+            <circle cx="26" cy="28" r="18" fill="none" stroke="rgba(240,217,168,.35)" stroke-width="0.8"/>
+            <polygon points="26,8 28.6,26 26,24.2 23.4,26" fill="#f0d9a8"/>
+            <polygon points="26,48 28.6,30 26,31.8 23.4,30" fill="#6a6158"/>
+            <polygon points="8,28 26,25.4 26,30.6" fill="#4a433c"/>
+            <polygon points="44,28 26,25.4 26,30.6" fill="#8a7f72"/>
+            <circle cx="26" cy="28" r="2.4" fill="#c45c2a"/>
+            <text x="26" y="61" text-anchor="middle" fill="#f3ebe1" font-size="10" font-family="Outfit,sans-serif" letter-spacing="1">N</text>
+          </svg>
+        </div>
+        <div class="gv-sw">
+          <div class="gv-scale" id="gv-scale">
+            <div class="gv-scale-row">
+              <i id="gv-scale-bar"></i>
+              <span id="gv-scale-l">— km</span>
+            </div>
+            <p id="gv-scale-n">Escala numérica 1:—</p>
+          </div>
+          <div class="gv-legend">
+            <p class="gv-k">Leyenda</p>
+            <div id="legend"></div>
+          </div>
+          <div class="layers-card" id="layers-card"></div>
+        </div>
+        <div class="gv-inset">
+          <p class="gv-k">Ubicación</p>
+          <div id="minimap" role="img" aria-label="Mapa de ubicación de Colombia"></div>
+        </div>
+        <div class="gv-bar">
+          <span id="gv-xy">— °</span>
+          <span class="hud" id="hud"></span>
+          <span id="gv-crs">Visualización WGS 84 (EPSG:4326) · Medición MAGNA-SIRGAS Origen-Nacional (EPSG:9377)</span>
+          <span class="gv-src">Fuentes: DANE · Marco Geoestadístico · Esri World Imagery</span>
+        </div>
+      </div>
+      <div class="load" id="load"><span></span> Cargando el municipio y el país…</div>
+    </section>
+  </div>
+
+  <footer class="credit">
+    Andrés Julián Escobar Cardona · <a href="mailto:andres_escobar@cun.edu.co">andres_escobar@cun.edu.co</a>
+    · Especialización en Paz y Desarrollo Territorial, CUN
+  </footer>
+</div>
+
+<div class="overlay" id="concept" hidden>
+  <div class="card-pop lesson" role="dialog" aria-modal="true" aria-labelledby="c-t">
+    <p class="pop-k" id="c-k">Concepto de este paso</p>
+    <h2 id="c-t"></h2>
+    <div id="c-body"></div>
+    <button class="btn pri" id="c-ok">Volver al mapa</button>
+  </div>
+</div>
+
+<div class="overlay" id="modal" hidden>
+  <div class="card-pop wide" role="dialog" aria-modal="true" aria-labelledby="modal-t">
+    <button class="x" id="modal-x" aria-label="Cerrar">×</button>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@turf/turf@6.5.0/turf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/proj4@2.9.2/dist/proj4.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
