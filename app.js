@@ -507,9 +507,18 @@
     el.innerHTML = `<span><i style="border:1px solid #cbbba8;background:transparent"></i>Municipios DANE</span>` + (h || "");
   }
 
+  function intersectSafe(a, b) {
+    try {
+      return { ok: true, feat: turf.intersect(a, b) || null };
+    } catch (e) {
+      return { ok: false, feat: null };
+    }
+  }
+
   function seed(lng, lat, km, props, clip) {
     let c = turf.buffer(turf.point([lng, lat]), km, { units: "kilometers" });
-    try { const i = turf.intersect(c, clip); if (i) c = i; } catch (e) {}
+    const clipRes = intersectSafe(c, clip);
+    if (clipRes.ok && clipRes.feat) c = clipRes.feat;
     c.properties = props;
     return c;
   }
@@ -520,7 +529,8 @@
     const town = turf.point(PORT, { nombre: "Cabecera y puerto", _fill: "#f0d9a8", _r: 8 });
     const via = turf.lineString([cali._c, [-76.72, 3.72], [-76.9, 3.8], PORT], { nombre: "Vía al mar" });
     let estero = turf.buffer(turf.lineString([[-77.4, 3.95], [-77.2, 3.92], [-77.05, 3.89], [-76.9, 3.78]]), 6, { units: "kilometers" });
-    try { estero = turf.intersect(estero, bv) || estero; } catch (e) {}
+    const esteroClip = intersectSafe(estero, bv);
+    if (esteroClip.ok && esteroClip.feat) estero = esteroClip.feat;
     estero.properties = { nombre: "Estero y manglar" };
     const consejo = seed(-77.15, 3.55, 14, { nombre: "Consejo comunitario rural del litoral", tipo: "territorio colectivo" }, bv);
     const bajamar = seed(-77.06, 3.88, 3.2, { nombre: "Orilla urbana", tipo: "comunas sobre el estero" }, bv);
@@ -560,7 +570,14 @@
         setHud(`${esc(dep)} · ${esc(f.properties.name)}`);
         if (f.properties.dcode === VALLE) {
           flyGis({ type: "FeatureCollection", features: S.valleMuns }, { maxZoom: 8 });
-          if (STEPS[beat].id === "pregunta") answered.preguntaClick = true;
+          if (STEPS[beat].id === "pregunta") {
+            answered.preguntaClick = true;
+            const toAsk = $("#to-ask");
+            if (toAsk) {
+              toAsk.disabled = false;
+              toAsk.removeAttribute("title");
+            }
+          }
         }
       });
     });
@@ -618,8 +635,7 @@
         { id: "bajamar", name: "Orilla urbana", on: false }
       ]);
       ["via", "consejo", "bajamar"].forEach((k) => layers[k] && map.removeLayer(layers[k]));
-      setHud("Enciende vía, consejo y orilla. Mira cómo se pisan.");
-      setHud("Clic en las casillas de la derecha: enciende vía, consejo y orilla.");
+      setHud("Clic en las casillas de la derecha: enciende vía, consejo y orilla. Mira cómo se pisan.");
       setLegend(`<span><i style="background:#3d8b6e"></i>Estero (verde)</span><span><i style="background:#d4a24a"></i>Consejo (ámbar)</span><span><i style="background:#4f8fb8"></i>Orilla (azul)</span><span><i style="background:#c45c2a;width:8px;height:8px;border-radius:50%"></i>Puerto</span>`);
     }
     if (id === "medir") {
@@ -730,15 +746,19 @@
   function runGeo() {
     const buf = turf.buffer(turf.point(PORT), 10, { units: "kilometers" });
     const hits = [];
+    let failed = 0;
     for (const a of [S.consejo, S.bajamar, S.estero]) {
-      try {
-        const i = turf.intersect(a, buf);
-        if (i) { i.properties = { nombre: a.properties.nombre }; hits.push(i); }
-      } catch (e) {}
+      const r = intersectSafe(a, buf);
+      if (!r.ok) { failed += 1; continue; }
+      if (r.feat) { r.feat.properties = { nombre: a.properties.nombre }; hits.push(r.feat); }
     }
     addGeo("res", { type: "FeatureCollection", features: hits }, { color: "#f0d9a8", weight: 2, fillColor: "#f0d9a8", fillOpacity: 0.7 });
     const at = hits.reduce((s, f) => s + areaKm2(f.geometry), 0);
-    setHud(`Listo: ${hits.length} recortes dentro del anillo · ${nf(at, 1)} km². Lo claro toca el puerto.`);
+    if (failed) {
+      setHud(`El cruce no se pudo calcular (${failed} capa${failed === 1 ? "" : "s"}). El anillo sigue visible; no es un recorte vacío.`);
+    } else {
+      setHud(`Listo: ${hits.length} recortes dentro del anillo · ${nf(at, 1)} km². Lo claro toca el puerto.`);
+    }
     setLegend(`<span><i style="background:#f0d9a8"></i>Dentro del anillo</span><span><i style="background:#3d8b6e"></i>Estero</span><span><i style="background:#d4a24a"></i>Consejo</span><span><i style="background:#4f8fb8"></i>Orilla</span>`);
     answered.geoRun = true;
   }
@@ -772,12 +792,11 @@
     if (mode === "taller") { renderTaller(dock, nav); return; }
 
     const s = STEPS[beat];
-    const locked = !answered[s.id];
     let ask = s.ask;
     const tools = `
       ${s.id === "escalas" ? `<div class="row">${[["pais", "Colombia"], ["dep", "Valle del Cauca"], ["loc", "Buenaventura"]].map(([id, n]) => `<button class="btn sm" data-sc="${id}">${n}</button>`).join("")}</div>` : ""}
       ${s.id === "poder" ? `<div class="row">${[[BOG, "Bogotá"], [CALI, "Cali"], [BV, "El puerto"]].map(([id, n]) => `<button class="btn sm" data-pw="${id}">${n}</button>`).join("")}</div>` : ""}
-      ${s.id === "geo" && dockPhase === "leer" ? `<p class="do-click">Clic en el botón. El mapa deja solo lo que cae dentro de los 10 km.</p><button class="btn pri cta" id="run-geo">Cruzar el anillo</button>` : ""}`;
+      ${s.id === "geo" ? `<p class="do-click">Clic en el botón. El mapa deja solo lo que cae dentro de los 10 km.</p><button class="btn pri cta" id="run-geo">Cruzar el anillo</button>` : ""}`;
 
     if (dockPhase === "leer") {
       dock.innerHTML = `
@@ -788,8 +807,9 @@
         ${tools}
         <div class="def">${s.def}</div>
         <button class="linkish" id="more-c">Ampliar el concepto</button>`;
+      const needValle = s.id === "pregunta" && !answered.preguntaClick;
       nav.innerHTML = `<button class="btn" id="prev" ${beat === 0 ? "disabled" : ""}>Atrás</button>
-        <button class="btn pri" id="to-ask">Comprobar</button>`;
+        <button class="btn pri" id="to-ask"${needValle ? ` disabled title="Primero identifica el Valle en el mapa"` : ""}>Comprobar</button>`;
     } else {
       ask = shuffleAsk(s.ask);
       dock.innerHTML = `
@@ -803,7 +823,7 @@
           <p class="hint" id="ahint">Elige una opción. El recuadro dirá si es correcta o no.</p>
         </div>`;
       nav.innerHTML = `<button class="btn" id="prev">Atrás</button>
-        <button class="btn pri" id="next" ${locked ? "disabled" : ""}>${beat === STEPS.length - 1 ? "Abrir el taller" : "Siguiente"}</button>`;
+        <button class="btn pri" id="next" disabled>${beat === STEPS.length - 1 ? "Abrir el taller" : "Siguiente"}</button>`;
     }
 
     const goPrev = () => {
@@ -993,19 +1013,24 @@
       }
       addGeo("buf", ring, { color: "#f0d9a8", weight: 1.4, dashArray: "5 4", fillColor: "#f0d9a8", fillOpacity: 0.08 });
       const res = [], names = [];
+      let failed = 0;
       for (const a of [S.estero, S.consejo, S.bajamar]) {
-        try {
-          const r = turf.intersect(a, ring);
-          if (r) { r.properties = { nombre: a.properties.nombre }; res.push(r); names.push(a.properties.nombre); }
-        } catch (e) {}
+        const r = intersectSafe(a, ring);
+        if (!r.ok) { failed += 1; continue; }
+        if (r.feat) { r.feat.properties = { nombre: a.properties.nombre }; res.push(r.feat); names.push(a.properties.nombre); }
       }
       addGeo("res", { type: "FeatureCollection", features: res }, { color: "#f0d9a8", weight: 2, fillColor: "#f0d9a8", fillOpacity: 0.72 });
       const at = res.reduce((s, f) => s + (f.geometry ? areaKm2(f.geometry) : 0), 0);
       if (msg) {
-        msg.className = "hint ok";
-        msg.innerHTML = res.length
-          ? `<strong>Qué ves.</strong> Lo claro está dentro de ${R} km: ${names.join("; ")} (${nf(at, 1)} km²).`
-          : `<strong>Qué ves.</strong> Con ${R} km nadie entra. Sube el radio.`;
+        if (failed) {
+          msg.className = "hint bad";
+          msg.innerHTML = `<strong>No se pudo cruzar.</strong> El anillo se dibujó, pero el recorte falló en ${failed} capa${failed === 1 ? "" : "s"}. Prueba otro radio.`;
+        } else {
+          msg.className = "hint ok";
+          msg.innerHTML = res.length
+            ? `<strong>Qué ves.</strong> Lo claro está dentro de ${R} km: ${names.join("; ")} (${nf(at, 1)} km²).`
+            : `<strong>Qué ves.</strong> Con ${R} km nadie entra. Sube el radio.`;
+        }
       }
       labLegend(`<span><i style="border:1px dashed #f0d9a8;background:transparent"></i>Anillo ${R} km</span><span><i style="background:#f0d9a8"></i>Dentro del anillo</span>`);
       setHud(`Cruce a ${R} km`);
@@ -1021,11 +1046,22 @@
     renderAll();
   }
 
+  function furthestOpenBeat() {
+    let i = 0;
+    while (i < STEPS.length - 1 && answered[STEPS[i].id]) i += 1;
+    return i;
+  }
+
   function renderDots() {
+    const open = furthestOpenBeat();
     $("#dots").innerHTML = STEPS.map((s, i) =>
-      `<li><button data-i="${i}" class="${i === beat ? "on" : answered[s.id] ? "done" : ""}" title="${esc(s.title)}"></button></li>`
+      `<li><button data-i="${i}" class="${i === beat ? "on" : answered[s.id] ? "done" : i > open ? "locked" : ""}" title="${esc(s.title)}" ${i > open ? "disabled" : ""}></button></li>`
     ).join("");
-    $$("#dots button").forEach((b) => b.onclick = () => { beat = +b.dataset.i; dockPhase = "leer"; setMode("caso"); });
+    $$("#dots button").forEach((b) => b.onclick = () => {
+      const i = +b.dataset.i;
+      if (i > furthestOpenBeat()) return;
+      beat = i; dockPhase = "leer"; setMode("caso");
+    });
   }
 
   function renderAll(opts = {}) {
