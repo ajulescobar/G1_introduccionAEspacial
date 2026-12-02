@@ -1,22 +1,13 @@
-# G1_introduccionAEspacial
+# G1. Introducción al análisis espacial del territorio
 
-**Introducción al análisis espacial del territorio**
+Esta es una sesión de aula de la Electiva de profundización II, en la Especialización en Paz y Desarrollo Territorial de la CUN. Sirve para leer el territorio con un mapa: quién queda cerca, quién queda lejos y qué formas de habitar coinciden sobre el mismo suelo. El hilo conductor es Buenaventura y el paro cívico de 2017.
 
-Material de aula de la Electiva de profundización II (Especialización en Paz y Desarrollo Territorial, CUN). El análisis espacial lee cómo se produce el territorio: quién queda cerca, quién queda lejos y qué territorialidades coinciden. El caso es **Buenaventura y el paro cívico de 2017**.
+Andrés Julián Escobar Cardona · [andres_escobar@cun.edu.co](mailto:andres_escobar@cun.edu.co)
 
-Docente: Andrés Julián Escobar Cardona · [andres_escobar@cun.edu.co](mailto:andres_escobar@cun.edu.co)  
-Repositorio: [ajulescobar/G1_introduccionAEspacial](https://github.com/ajulescobar/G1_introduccionAEspacial)
+La sesión tiene tres momentos. Primero, un recorrido de diez pasos: en cada uno se lee una idea, se mira el mapa y se responde una pregunta. Después, un taller para preguntarle al mapa por la cercanía al puerto, por lo que queda alrededor del muelle y por la distancia entre municipios. Al final, las palabras ya usadas se pueden volver a abrir con calma.
 
-## Qué contiene
+Los diez pasos recorren cómo se produce el espacio, qué pregunta se le hace al mapa, cómo se leen las capas y las escalas, quién se declara centro, qué queda cerca del muelle, cómo se ve la desigualdad y qué implica la paz territorial.
 
-1. **Recorrido.** Diez paradas: se lee el concepto, se observa el mapa y se comprueba con una pregunta.
-2. **Taller.** Tres ejercicios: cercanía al puerto, quién entra al anillo y distancia entre municipios.
-3. **Conceptos.** Las definiciones usadas en el mapa, para releerlas.
+Algunas capas del mapa son apoyos de clase. Ayudan a pensar el caso; no reemplazan un título colectivo, un censo ni un estudio oficial.
 
-Paradas: territorio socioespacial · pregunta espacial · lectura y capa · territorialidad cultural · sistema de referencia · escalas · espacio y poder · ordenamiento y geoprocesos · desigualdad espacial · paz territorial.
-
-Los recortes de consejo, orilla, estero e índice de privación son pedagógicos: sirven para pensar el caso, no son títulos ni censo.
-
-## Licencia
-
-**CC BY-NC-SA 4.0.** Uso educativo con atribución al autor y a la CUN. No comercial. Texto completo en `LICENSE`.
+Se puede usar y adaptar en el aula o en un trabajo académico citando al autor y a la CUN. No se puede vender. El detalle está en `LICENSE` (CC BY-NC-SA 4.0).
